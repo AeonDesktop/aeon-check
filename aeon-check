@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Copyright 2024 SUSE LLC
-# SPDX-FileCopyrightText: Copyright 2024 Richard Brown
+# SPDX-FileCopyrightText: Copyright 2024-2025 SUSE LLC
+# SPDX-FileCopyrightText: Copyright 2024-2025 Richard Brown
 
 set -euo pipefail
 
@@ -9,6 +9,10 @@ set -euo pipefail
 exec 3>&1 4>&2
 trap 'exec 2>&4 1>&3' 0 1 2 3
 exec 1>>/var/log/aeon-check.log 2>&1
+
+# bug fixing functions follow the following naming conventions depending on where the bug is reported
+#   - booXXXXX: bug reports on bugzilla.opensuse.org (Legacy Aeon bug tracker)
+#   - issueXXX: bug reports on github.com/AeonDesktop/Project (Current Aeon bug tracker)
 
 boo1234234() {
     # Problem: boo1234234 and related bugs. TPM2 enrolments failing because PCR0 invalidated by firmware updates.
@@ -48,7 +52,33 @@ boo1246605() {
     fi
 }
 
+issue7() {
+    # Problem: Aeon should have systemd-growfs-root.service masked as it tries to run when it shouldn't
+    # Solution: Mask systemd-growfs-root.service
+    if ! [ -L /etc/systemd/system/systemd-growfs-root.service ]; then
+        echo 'issue7 detected - systemd-growfs-root.service not masked - correcting'
+	systemctl mask systemd-growfs-root.service
+	echo 'issue7 corrected'
+    fi
+}
+
+issue6() {
+    # Problem: Aeon should have 'tpm2-measure-pcr=yes' set in /etc/crypttab if using normal encryption mode
+    # Solution: add tpm2-measure-pcr=yes if tpm2-device=auto is set
+    if grep '^aeon_root' /etc/crypttab | grep -qF 'tpm2-device=auto'; then
+	    # Default Mode detected, now search for missing config
+	    if ! grep '^aeon_root' /etc/crypttab | grep -qF 'tpm-measure-pcr=yes'; then
+                echo 'issue6 detected  - tpm-measure-pcr=yes not set - correcting'
+                sed -i '/^aeon_root/ s/$/,tpm-measure-pcr=yes/' /etc/crypttab
+                sdbootutil mkinitrd
+                echo 'issue6 corrected'
+	    fi
+    fi
+}
+
 # Active fixes executed in order of importance
 boo1246605
 boo1243182
 boo1234234
+issue7
+issue6
