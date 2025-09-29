@@ -67,9 +67,9 @@ issue6() {
     # Solution: add tpm2-measure-pcr=yes if tpm2-device=auto is set
     if grep '^aeon_root' /etc/crypttab | grep -qF 'tpm2-device=auto'; then
 	    # Default Mode detected, now search for missing config
-	    if ! grep '^aeon_root' /etc/crypttab | grep -qF 'tpm-measure-pcr=yes'; then
-                echo 'issue6 detected  - tpm-measure-pcr=yes not set - correcting'
-                sed -i '/^aeon_root/ s/$/,tpm-measure-pcr=yes/' /etc/crypttab
+	    if ! grep '^aeon_root' /etc/crypttab | grep -qF 'tpm2-measure-pcr=yes'; then
+                echo 'issue6 detected  - tpm2-measure-pcr=yes not set - correcting'
+                sed -i '/^aeon_root/ s/$/,tpm2-measure-pcr=yes/' /etc/crypttab
                 sdbootutil mkinitrd
                 echo 'issue6 corrected'
 	    fi
