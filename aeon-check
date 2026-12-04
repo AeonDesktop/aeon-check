@@ -76,9 +76,33 @@ issue6() {
     fi
 }
 
+issue38() {
+    # Problem: nodatacow should be set for /var subvolume
+    # Solution: chattr +C for /var subvolume
+    if ! lsattr -d /var|grep -q C ; then
+        echo 'issue38 detected - /var nodatacow unset - correcting'
+	chattr +C /var
+	echo 'issue38 corrected'
+    fi
+}
+
+issue82() {
+    # Problem: serial TTY defined even after getty-generator disabled
+    # Solution: remove serial TTY from cmdline
+    if grep -q 'console=ttyS0,115200' /etc/kernel/cmdline ; then
+        echo 'issue82 detected - serial console set in cmdline - correcting'
+        sed -e "s/console=ttyS0,115200 //g" -i /etc/kernel/cmdline
+	sdbootutil mkinitrd
+        echo 'issue82 corrected'
+    fi
+}
+
 # Active fixes executed in order of importance
 boo1246605
 boo1243182
-boo1234234
+issue38
+issue82
 issue7
+# TPM FDE related beneath here, to be removed when ready
+boo1234234
 issue6
